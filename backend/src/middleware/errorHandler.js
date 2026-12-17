@@ -10,5 +10,5 @@ export function errorHandler(err, req, res, next) {
     console.error(err);
     return res.status(status).json({ error: 'Something went wrong. Please try again.' });
   }
-  res.status(status).json({ error: err.message });
+  res.status(status).json({ error: err.message, ...err.details });
 }

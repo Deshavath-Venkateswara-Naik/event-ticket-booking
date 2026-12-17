@@ -49,7 +49,8 @@ it. The tests wipe that database.
 
 ## API
 
-Errors are always `{ "error": "message" }`. Protected routes need
+Errors are always `{ "error": "message" }`. When seats are already taken, the 409
+also has `unavailableSeatIds`. Protected routes need
 `Authorization: Bearer <token>`.
 
 | Method and path | Who | Body |
@@ -61,6 +62,9 @@ Errors are always `{ "error": "message" }`. Protected routes need
 | POST /events/:id/cancel | Owning organizer | none |
 | GET /events/:id | Anyone | none |
 | GET /events | Anyone | Query: `q`, `city`, `from`, `to`, `page`, `limit` (all optional) |
+| POST /events/:id/holds | Customer | `seatIds` |
+| GET /holds/:id | Customer who owns the hold | none |
+| DELETE /holds/:id | Customer who owns the hold | none |
 
 The auth routes return `{ token, user: { id, email, role } }`. After 5 failed logins for one
 account within 15 minutes, login returns 429 until the window passes.
@@ -85,3 +89,29 @@ Cancelled events are included; check `status`.
 `npm run explain:search` prints the query plans. PostgreSQL reads a table of a few
 rows directly, because that is cheaper than any index, so the script turns
 sequential scans off to show that each query can use its index.
+
+### Seat holds
+
+A hold is `{ holdId, eventId, seatIds, total, status, expiresAt }`. It is
+all-or-nothing, and a customer can hold at most 6 seats per event.
+
+## Design decisions
+
+### Preventing double booking
+
+PostgreSQL decides who gets a seat, not application memory. Creating a hold is one
+transaction that:
+
+1. locks the event row (`FOR SHARE`), so the event cannot be cancelled midway;
+2. takes an advisory lock for this customer and event, so parallel requests cannot
+   both pass the 6-seat check;
+3. locks the requested seats with `SELECT ... ORDER BY id FOR UPDATE`;
+4. stops with a 409 if any seat is not `available`;
+5. inserts the hold and marks its seats `held`.
+
+When many requests want the same seat, the first one gets the lock. The others wait,
+then see that the seat is held and get a 409. Seats are always locked in the same
+order, so overlapping requests queue up instead of deadlocking.
+
+The schema backs this up: a seat has a single `hold_id`, and a CHECK constraint
+requires it to be set exactly when the seat is held or sold.

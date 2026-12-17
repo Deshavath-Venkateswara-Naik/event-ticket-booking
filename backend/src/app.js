@@ -4,6 +4,7 @@ import { authRouter } from './auth/routes.js';
 import { config } from './config.js';
 import { pool } from './db.js';
 import { eventsRouter } from './events/routes.js';
+import { holdsRouter } from './holds/routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export const app = express();
@@ -18,6 +19,7 @@ app.get('/health', async (req, res) => {
 
 app.use('/auth', authRouter);
 app.use('/events', eventsRouter);
+app.use(holdsRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
