@@ -111,6 +111,29 @@ all-or-nothing, and a customer can hold at most 6 seats per event.
 The webhook's `X-Signature` header is the hex HMAC-SHA256 of the raw request body,
 using `WEBHOOK_SECRET`.
 
+### Live seat updates
+
+Socket.IO runs on the same port as the API. Connect with
+`io(url, { auth: { token } })`. Without a valid JWT the connection is refused.
+
+| Client sends | Acknowledgement |
+|---|---|
+| `event:join` with `{ eventId }` | `{ ok: true }` or `{ error: "message" }` |
+| `event:leave` with `{ eventId }` | `{ ok: true }` or `{ error: "message" }` |
+
+| Server sends to the event's room | When |
+|---|---|
+| `seat:held` | Seats were held |
+| `seat:released` | A hold was released or expired |
+| `seat:sold` | A payment was confirmed |
+
+Each message is `{ eventId, seatIds }`.
+
+Messages sent while a client is disconnected are not stored or repeated. On every
+connect and reconnect, the client must send `event:join` again and then reload the
+seats with `GET /events/:id`. Joining first means that no change can slip in between
+the two steps.
+
 ## Design decisions
 
 ### Preventing double booking
@@ -159,3 +182,13 @@ second barrier, `bookings.payment_id` and `bookings.hold_id` are unique.
 If the hold has expired or been released, its seats are gone, the event is cancelled
 or the amount is wrong, no seat is sold. The payment becomes `refund_required`, with
 the reason stored next to it.
+
+### Live updates
+
+Seat changes are announced only after their transaction has committed, so a
+rolled-back change is never sent. Messages say which seats changed, never who
+changed them. They are a convenience for the UI: the database still decides whether
+a seat can be held.
+
+Announcements stay inside one API process. Running several instances would need a
+shared Socket.IO adapter, such as the Redis one.

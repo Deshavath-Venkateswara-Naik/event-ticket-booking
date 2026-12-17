@@ -1,6 +1,7 @@
 import { config } from '../config.js';
 import { withTransaction } from '../db.js';
 import { HttpError } from '../errors.js';
+import { seatUpdates } from '../events/seatUpdates.js';
 
 export const MAX_SEATS_PER_EVENT = 6;
 
@@ -17,7 +18,7 @@ const HOLD_COLUMNS = `
  * one sees the state that the first one left behind.
  */
 export async function createHold(userId, eventId, seatIds) {
-  return withTransaction(async (client) => {
+  const hold = await withTransaction(async (client) => {
     // A shared lock: holds do not block each other, but the event cannot be
     // cancelled until this transaction ends.
     const { rows: [event] } = await client.query(
@@ -67,7 +68,7 @@ export async function createHold(userId, eventId, seatIds) {
     }
 
     const total = seats.reduce((sum, seat) => sum + seat.price, 0);
-    const { rows: [hold] } = await client.query(
+    const { rows: [created] } = await client.query(
       `INSERT INTO holds (user_id, event_id, total, expires_at)
        VALUES ($1, $2, $3, now() + make_interval(secs => $4))
        RETURNING ${HOLD_COLUMNS}`,
@@ -75,10 +76,13 @@ export async function createHold(userId, eventId, seatIds) {
     );
     await client.query(
       `UPDATE seats SET state = 'held', hold_id = $1 WHERE id = ANY($2::uuid[])`,
-      [hold.holdId, seatIds],
+      [created.holdId, seatIds],
     );
-    return { ...hold, seatIds };
+    return { ...created, seatIds };
   });
+  // After the commit: a rolled-back hold is never announced.
+  seatUpdates.emit('changed', { eventId: hold.eventId, seatIds, state: 'held' });
+  return hold;
 }
 
 /** Throws a 404 for an unknown hold and a 403 for someone else's. */
@@ -121,7 +125,7 @@ export async function freeSeats(client, holdIds) {
 }
 
 export async function releaseHold(userId, holdId) {
-  return withTransaction(async (client) => {
+  const released = await withTransaction(async (client) => {
     const { rows: [hold] } = await client.query(
       'SELECT user_id AS "userId", status FROM holds WHERE id = $1 FOR UPDATE',
       [holdId],
@@ -133,10 +137,13 @@ export async function releaseHold(userId, holdId) {
     }
 
     const seatIds = await freeSeats(client, [holdId]);
-    const { rows: [released] } = await client.query(
+    const { rows: [updated] } = await client.query(
       `UPDATE holds SET status = 'released' WHERE id = $1 RETURNING ${HOLD_COLUMNS}`,
       [holdId],
     );
-    return { ...released, seatIds };
+    return { ...updated, seatIds };
   });
+  const { eventId, seatIds } = released;
+  seatUpdates.emit('changed', { eventId, seatIds, state: 'available' });
+  return released;
 }

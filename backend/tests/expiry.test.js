@@ -13,7 +13,10 @@ let bob;
 let event;
 let seats;
 let announcements;
-const record = (change) => announcements.push(change);
+// Holding seats announces them as well, which is not what these tests are about.
+const record = (change) => {
+  if (change.state === 'available') announcements.push(change);
+};
 
 const post = (path, user, body) =>
   request(app).post(path).set('Authorization', user.auth).send(body);
@@ -71,6 +74,8 @@ test('leaves current, released and paid holds alone', async () => {
   await pool.query(`UPDATE holds SET status = 'consumed' WHERE id = $1`, [paid]);
   await makeOverdue(released);
   await makeOverdue(paid);
+
+  announcements = [];
 
   expect(await expireHolds()).toBe(0);
 
