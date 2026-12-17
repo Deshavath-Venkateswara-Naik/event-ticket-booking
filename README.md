@@ -97,6 +97,7 @@ Returns `{ items, page, limit, total }`.
   date, which covers that whole day in UTC.
 - `page` starts at 1. `limit` is 20 by default and at most 100.
 
+Each item also has `startingPrice`, the cheapest seat of the event, and `seatsLeft`.
 Cancelled events are included; check `status`.
 
 `npm run explain:search` prints the query plans. PostgreSQL reads a table of a few

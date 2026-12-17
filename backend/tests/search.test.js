@@ -33,6 +33,8 @@ test('is public, ordered by startsAt, and returns the agreed shape', async () =>
     city: 'Hyderabad',
     startsAt: '2099-02-10T23:30:00.000Z',
     status: 'active',
+    startingPrice: 900,
+    seatsLeft: 15,
   });
 });
 

@@ -59,7 +59,10 @@ export function buildSearch({ q, city, from, to, page = 1, limit = DEFAULT_LIMIT
   const count = { text: `SELECT count(*)::int AS total FROM events ${where}`, values: [...values] };
   const items = {
     // The id at the end of ORDER BY keeps pages stable when other values tie.
-    text: `SELECT id, name, venue, city, starts_at AS "startsAt", status
+    text: `SELECT id, name, venue, city, starts_at AS "startsAt", status,
+                  (SELECT min(price) FROM seats WHERE event_id = events.id) AS "startingPrice",
+                  (SELECT count(*)::int FROM seats
+                   WHERE event_id = events.id AND state = 'available') AS "seatsLeft"
            FROM events ${where}
            ORDER BY ${orderBy}
            LIMIT ${bind(limit)} OFFSET ${bind((page - 1) * limit)}`,
