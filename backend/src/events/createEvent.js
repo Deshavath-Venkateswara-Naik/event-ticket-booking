@@ -1,12 +1,12 @@
 /**
- * Inserts an event and all of its seats. Call it inside a transaction, so an
- * event can never exist without its seats.
+ * Inserts an event and all of its seats, and returns the event id. Call it
+ * inside a transaction, so an event can never exist without its seats.
  *
- * seatLayout: [{ row: 'A', seats: 10, price: 1500 }, ...]
+ * layout: [{ row: 'A', seats: 10, price: 1500 }, ...]
  * Input is expected to be validated already. The database constraints are the
  * last line of defence.
  */
-export async function createEvent(client, organizerId, { name, venue, city, startsAt, description, seatLayout }) {
+export async function createEvent(client, organizerId, { name, venue, city, startsAt, description, layout }) {
   const { rows: [event] } = await client.query(
     `INSERT INTO events (organizer_id, name, venue, city, starts_at, description)
      VALUES ($1, $2, $3, $4, $5, $6)
@@ -21,9 +21,9 @@ export async function createEvent(client, organizerId, { name, venue, city, star
      CROSS JOIN LATERAL generate_series(1, layout.seats) AS seat_number`,
     [
       event.id,
-      seatLayout.map((r) => r.row),
-      seatLayout.map((r) => r.seats),
-      seatLayout.map((r) => r.price),
+      layout.map((r) => r.row),
+      layout.map((r) => r.seats),
+      layout.map((r) => r.price),
     ],
   );
 

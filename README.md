@@ -56,6 +56,14 @@ Errors are always `{ "error": "message" }`. Protected routes need
 |---|---|---|
 | POST /auth/register | Anyone | `email`, `password` (8+ characters), `role` (`organizer` or `customer`) |
 | POST /auth/login | Anyone | `email`, `password` |
+| POST /events | Organizer | `name`, `venue`, `city`, `startsAt`, `description`, `layout` |
+| PUT /events/:id | Owning organizer | Any of `name`, `venue`, `city`, `startsAt`, `description` |
+| POST /events/:id/cancel | Owning organizer | none |
+| GET /events/:id | Anyone | none |
 
-Both return `{ token, user: { id, email, role } }`. After 5 failed logins for one
+The auth routes return `{ token, user: { id, email, role } }`. After 5 failed logins for one
 account within 15 minutes, login returns 429 until the window passes.
+
+`layout` is a list of rows, such as `[{ "row": "A", "seats": 10, "price": 1500 }]`,
+with prices in the smallest currency unit. It cannot be changed after the event is
+created. Every event route returns the event with all of its `seats`.

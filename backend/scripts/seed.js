@@ -25,7 +25,7 @@ const EVENTS = [
     city: 'Hyderabad',
     startsAt: daysFromNow(14, 14),
     description: 'An evening of live jazz with local and touring bands.',
-    seatLayout: [
+    layout: [
       { row: 'A', seats: 10, price: 250000 },
       { row: 'B', seats: 10, price: 180000 },
       { row: 'C', seats: 12, price: 120000 },
@@ -38,7 +38,7 @@ const EVENTS = [
     city: 'Bengaluru',
     startsAt: daysFromNow(21, 13),
     description: 'Five comedians, one stage and two hours of new material.',
-    seatLayout: [
+    layout: [
       { row: 'A', seats: 8, price: 99900 },
       { row: 'B', seats: 8, price: 79900 },
       { row: 'C', seats: 8, price: 49900 },
@@ -50,7 +50,7 @@ const EVENTS = [
     city: 'Hyderabad',
     startsAt: daysFromNow(45, 11),
     description: 'A full day of live indie and rock music, with food stalls.',
-    seatLayout: [
+    layout: [
       { row: 'A', seats: 15, price: 350000 },
       { row: 'B', seats: 15, price: 200000 },
     ],
