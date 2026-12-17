@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { withTransaction } from '../db.js';
+import { startConfirmationEmail } from '../email/sendConfirmation.js';
 import { HttpError } from '../errors.js';
 import { seatUpdates } from '../events/seatUpdates.js';
 
@@ -96,6 +97,7 @@ export async function applySuccessfulPayment({ paymentId, holdId, amount }) {
     );
     if (!payment) throw new HttpError(404, 'Payment not found');
     if (payment.holdId !== holdId) throw new HttpError(400, 'holdId does not match this payment');
+
     const markForRefund = async (reason) => {
       await client.query(
         `UPDATE payments SET status = 'refund_required', refund_reason = $2 WHERE id = $1`,
@@ -128,17 +130,22 @@ export async function applySuccessfulPayment({ paymentId, holdId, amount }) {
     await client.query(`UPDATE seats SET state = 'sold' WHERE id = ANY($1::uuid[])`, [seatIds]);
     await client.query(`UPDATE holds SET status = 'consumed' WHERE id = $1`, [holdId]);
     await client.query(`UPDATE payments SET status = 'succeeded' WHERE id = $1`, [paymentId]);
-    await client.query(
+    const { rows: [booking] } = await client.query(
       `INSERT INTO bookings (user_id, event_id, hold_id, payment_id, reference, total)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [payment.userId, hold.eventId, holdId, paymentId, bookingReference(), hold.total],
     );
-    return { status: 'succeeded', sale: { eventId: hold.eventId, seatIds } };
+    return { status: 'succeeded', sale: { eventId: hold.eventId, seatIds, bookingId: booking.id } };
   });
 
   // Thrown after the commit, because throwing inside would undo the saved reason.
   if (wrongAmount) throw new HttpError(400, wrongAmount);
   // Only after the commit, and only for the delivery that made the sale.
-  if (sale) seatUpdates.emit('changed', { ...sale, state: 'sold' });
+  if (sale) {
+    const { eventId, seatIds, bookingId } = sale;
+    seatUpdates.emit('changed', { eventId, seatIds, state: 'sold' });
+    // Not awaited: the webhook response does not depend on the mail server.
+    startConfirmationEmail(bookingId);
+  }
   return status;
 }

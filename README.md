@@ -36,6 +36,15 @@ The password for every account is `Password123!`.
 | customer | customer1@example.com |
 | customer | customer2@example.com |
 
+## Email
+
+Confirmation emails go to a test inbox, never to a real mailbox. Create a free
+account at [Ethereal](https://ethereal.email) or [Mailtrap](https://mailtrap.io) and
+put its SMTP settings in `backend/.env`. Without them bookings still work, and their
+emails are recorded as `failed`.
+
+Amounts in emails are shown in Indian rupees, with prices stored in paise.
+
 ## Tests
 
 With the database running and `backend/.env` in place:
@@ -183,6 +192,21 @@ If the hold has expired or been released, its seats are gone or the event is
 cancelled, no seat is sold. The payment becomes `refund_required`, the reason is
 stored in `refund_reason`, and the webhook returns 200. A wrong amount is treated the
 same way, except that the webhook returns 400.
+
+### Confirmation email
+
+The email is sent after the booking has been committed, and the webhook does not
+wait for it. A mail server that is slow or down therefore cannot affect a paid
+booking.
+
+Before sending, one `UPDATE` moves `email_status` from `pending` to `sending`. Only
+one process can make that change, so an email is not sent twice. The result is
+stored as `sent`, or as `failed` with the error, the number of attempts and the time
+of the last one.
+
+`npm run emails:retry` sends the failed emails again, along with any that were
+interrupted by a crash. If a crash happens after the mail server accepted an email
+but before that was recorded, the retry sends it a second time.
 
 ### Live updates
 

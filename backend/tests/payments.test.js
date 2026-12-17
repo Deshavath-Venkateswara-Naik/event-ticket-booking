@@ -50,7 +50,10 @@ async function snapshot() {
     seats: await query('SELECT id, state, hold_id FROM seats ORDER BY id'),
     holds: await query('SELECT id, status FROM holds ORDER BY id'),
     payments: await query('SELECT id, status, refund_reason FROM payments ORDER BY id'),
-    bookings: await query('SELECT * FROM bookings ORDER BY id'),
+    // Without the email columns, which change in the background (see email.test.js).
+    bookings: await query(
+      'SELECT id, user_id, event_id, hold_id, payment_id, reference, total FROM bookings ORDER BY id',
+    ),
   };
 }
 async function expectRefund(paymentId, reason) {
@@ -142,7 +145,7 @@ describe('POST /mock-provider/payments/:paymentId/complete', () => {
     expect(holds).toEqual([{ id: hold.holdId, status: 'consumed' }]);
     expect(bookings).toHaveLength(1);
     expect(bookings[0]).toMatchObject({
-      user_id: ann.id, event_id: event.id, payment_id: paymentId, total: 3000, email_status: 'pending',
+      user_id: ann.id, event_id: event.id, payment_id: paymentId, total: 3000,
       reference: expect.stringMatching(/^BK-[2-9A-Z]{10}$/),
     });
     expect(announcements).toEqual([
