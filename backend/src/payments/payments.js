@@ -84,10 +84,11 @@ function bookingReference() {
  * Applies a "succeeded" webhook whose signature has been verified, and returns
  * the resulting payment status. The booking exists only if this returns
  * 'succeeded'. If the seats cannot be sold, the money has still been taken, so
- * the payment is marked for refund with the reason.
+ * the payment is marked for refund with the reason. A wrong amount does the same
+ * and then throws a 400.
  */
 export async function applySuccessfulPayment({ paymentId, holdId, amount }) {
-  const { status, sale } = await withTransaction(async (client) => {
+  const { status, sale, wrongAmount } = await withTransaction(async (client) => {
     // Deliveries of the same webhook take turns here.
     const { rows: [payment] } = await client.query(
       'SELECT hold_id AS "holdId", user_id AS "userId", status FROM payments WHERE id = $1 FOR UPDATE',
@@ -95,9 +96,6 @@ export async function applySuccessfulPayment({ paymentId, holdId, amount }) {
     );
     if (!payment) throw new HttpError(404, 'Payment not found');
     if (payment.holdId !== holdId) throw new HttpError(400, 'holdId does not match this payment');
-    // A repeated delivery: the first one has already decided the outcome.
-    if (payment.status !== 'pending') return { status: payment.status };
-
     const markForRefund = async (reason) => {
       await client.query(
         `UPDATE payments SET status = 'refund_required', refund_reason = $2 WHERE id = $1`,
@@ -107,10 +105,15 @@ export async function applySuccessfulPayment({ paymentId, holdId, amount }) {
     };
 
     const hold = await lockHoldForPayment(client, holdId);
-    if (hold.problem) return markForRefund(hold.problem);
     if (amount !== hold.total) {
-      return markForRefund(`Paid amount ${amount} does not match the hold total ${hold.total}`);
+      const reason = `Paid amount ${amount} does not match the hold total ${hold.total}`;
+      // A payment that is already settled keeps its outcome.
+      if (payment.status === 'pending') await markForRefund(reason);
+      return { wrongAmount: reason };
     }
+    // A repeated delivery: the first one has already decided the outcome.
+    if (payment.status !== 'pending') return { status: payment.status };
+    if (hold.problem) return markForRefund(hold.problem);
 
     const { rows: seats } = await client.query(
       `SELECT id, price FROM seats WHERE hold_id = $1 AND state = 'held' ORDER BY id FOR UPDATE`,
@@ -133,6 +136,8 @@ export async function applySuccessfulPayment({ paymentId, holdId, amount }) {
     return { status: 'succeeded', sale: { eventId: hold.eventId, seatIds } };
   });
 
+  // Thrown after the commit, because throwing inside would undo the saved reason.
+  if (wrongAmount) throw new HttpError(400, wrongAmount);
   // Only after the commit, and only for the delivery that made the sale.
   if (sale) seatUpdates.emit('changed', { ...sale, state: 'sold' });
   return status;

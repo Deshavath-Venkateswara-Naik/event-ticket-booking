@@ -179,9 +179,10 @@ the same webhook therefore take turns. The first one settles the payment, and th
 others see that it is no longer `pending`, change nothing and return 200. As a
 second barrier, `bookings.payment_id` and `bookings.hold_id` are unique.
 
-If the hold has expired or been released, its seats are gone, the event is cancelled
-or the amount is wrong, no seat is sold. The payment becomes `refund_required`, with
-the reason stored next to it.
+If the hold has expired or been released, its seats are gone or the event is
+cancelled, no seat is sold. The payment becomes `refund_required`, the reason is
+stored in `refund_reason`, and the webhook returns 200. A wrong amount is treated the
+same way, except that the webhook returns 400.
 
 ### Live updates
 

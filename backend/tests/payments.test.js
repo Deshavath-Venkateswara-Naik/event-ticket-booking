@@ -237,13 +237,25 @@ describe('POST /webhooks/payment', () => {
     expect(await snapshot()).toEqual(before);
   });
 
-  test('a wrong amount is marked for refund, and the hold can still be paid properly', async () => {
-    expect((await deliver(webhookBody(payment, { amount: 1 }))).status).toBe(200);
-    await expectRefund(payment.paymentId, /amount 1 /);
+  test('a wrong amount returns 400 and saves the reason, and the hold can still be paid properly', async () => {
+    // The second round is a repeated delivery.
+    for (let i = 0; i < 2; i += 1) {
+      const res = await deliver(webhookBody(payment, { amount: 1 }));
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: expect.stringMatching(/amount 1 /) });
+      await expectRefund(payment.paymentId, /amount 1 /);
+    }
 
     const retry = (await pay(ann)).body;
     expect(retry.paymentId).not.toBe(payment.paymentId);
     expect((await complete(ann, retry.paymentId)).body.status).toBe('succeeded');
+  });
+
+  test('a wrong amount after a successful payment changes nothing', async () => {
+    await deliver(webhookBody(payment));
+    const before = await snapshot();
+    expect((await deliver(webhookBody(payment, { amount: 1 }))).status).toBe(400);
+    expect(await snapshot()).toEqual(before);
   });
 
   test('a released hold is marked for refund, and the new holder keeps the seats', async () => {

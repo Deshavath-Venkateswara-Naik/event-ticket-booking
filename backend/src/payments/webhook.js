@@ -32,6 +32,6 @@ webhookRouter.post('/payment', express.raw({ type: () => true }), async (req, re
     throw new HttpError(400, 'Missing or invalid signature');
   }
   const status = await applySuccessfulPayment(validate(webhookSchema, parseJson(rawBody)));
-  // 200 for every handled outcome, so the provider does not keep retrying.
+  // Also 200 when a refund is due: the webhook was handled, so a retry is pointless.
   res.json({ received: true, paymentStatus: status });
 });
