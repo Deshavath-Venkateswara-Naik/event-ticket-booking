@@ -250,7 +250,8 @@ Socket.IO runs on the same port as the API. Connect with
 | `seat:released` | A hold was released or expired |
 | `seat:sold` | A payment was confirmed |
 
-Each message is `{ eventId, seatIds }`.
+Each message is `{ eventId, seatIds, state }`, where `state` is the new state of those
+seats: `held`, `available` or `sold`. It always matches the name of the message.
 
 Messages sent while a client is disconnected are not stored or repeated. On every
 connect and reconnect, the client must send `event:join` again and then reload the

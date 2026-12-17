@@ -113,7 +113,7 @@ describe('seat changes', () => {
     const seenByBoth = Promise.all([nextMessage(a, 'seat:held'), nextMessage(b, 'seat:held')]);
     expect((await hold(ann)).status).toBe(201);
     // Exactly these fields: no user, email or hold id.
-    const expected = { eventId: event.id, seatIds };
+    const expected = { eventId: event.id, seatIds, state: 'held' };
     expect(await seenByBoth).toEqual([expected, expected]);
   });
 
@@ -124,7 +124,8 @@ describe('seat changes', () => {
     let message = nextMessage(b, 'seat:released');
     await send('delete', `/holds/${holdId}`, ann);
     let payload = await message;
-    expect(Object.keys(payload).sort()).toEqual(['eventId', 'seatIds']);
+    expect(Object.keys(payload).sort()).toEqual(['eventId', 'seatIds', 'state']);
+    expect(payload.state).toBe('available');
     expect([...payload.seatIds].sort()).toEqual([...seatIds].sort());
 
     await hold(ann);
@@ -132,7 +133,8 @@ describe('seat changes', () => {
     message = nextMessage(b, 'seat:released');
     await expireHolds();
     payload = await message;
-    expect(Object.keys(payload).sort()).toEqual(['eventId', 'seatIds']);
+    expect(Object.keys(payload).sort()).toEqual(['eventId', 'seatIds', 'state']);
+    expect(payload.state).toBe('available');
     expect([...payload.seatIds].sort()).toEqual([...seatIds].sort());
   });
 
@@ -145,7 +147,8 @@ describe('seat changes', () => {
     const message = nextMessage(b, 'seat:sold');
     await complete();
     const payload = await message;
-    expect(Object.keys(payload).sort()).toEqual(['eventId', 'seatIds']);
+    expect(Object.keys(payload).sort()).toEqual(['eventId', 'seatIds', 'state']);
+    expect(payload.state).toBe('sold');
     expect([...payload.seatIds].sort()).toEqual([...seatIds].sort());
 
     await complete();

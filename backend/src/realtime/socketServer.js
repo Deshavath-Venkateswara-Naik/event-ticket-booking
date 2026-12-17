@@ -71,9 +71,9 @@ export function attachSocketServer(httpServer) {
     socket.on('event:leave', withAck(socket, leaveEvent));
   });
 
-  // Only these two fields are sent: nothing about who holds or bought the seats.
+  // Only these fields are sent: nothing about who holds or bought the seats.
   const forward = ({ eventId, seatIds, state }) =>
-    io.to(roomOf(eventId)).emit(MESSAGE_FOR_STATE[state], { eventId, seatIds });
+    io.to(roomOf(eventId)).emit(MESSAGE_FOR_STATE[state], { eventId, seatIds, state });
   seatUpdates.on('changed', forward);
   httpServer.on('close', () => seatUpdates.off('changed', forward));
 
