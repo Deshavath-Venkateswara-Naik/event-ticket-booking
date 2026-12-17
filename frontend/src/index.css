@@ -88,3 +88,52 @@ main.container { padding-top: 1.5rem; padding-bottom: 3rem; }
 .pagination { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; margin-top: 1.5rem; }
 .pagination > :first-child { justify-self: start; }
 .pagination > :last-child { justify-self: end; }
+
+.notice { position: relative; }
+.notice:has(.notice-dismiss) { padding-right: 3rem; }
+.notice-dismiss { position: absolute; top: 0; right: 0; width: 2.75rem; height: 2.75rem; border: 0; background: none; color: inherit; font-size: 1.4rem; cursor: pointer; }
+
+.back-link { margin-bottom: 0.5rem; }
+.event-description { margin-top: 0.75rem; max-width: 65ch; overflow-wrap: anywhere; white-space: pre-line; }
+.page-notices { display: grid; gap: 0.75rem; margin: 1rem 0; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 0.5rem; }
+
+/* Wide rows scroll inside the map, so the page itself never scrolls sideways. */
+.seat-map { position: relative; overflow-x: auto; padding: 0.75rem 0.75rem 0.75rem 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.seat-row { display: flex; gap: 0.4rem; width: max-content; margin-bottom: 0.4rem; }
+.seat-row:last-child { margin-bottom: 0; }
+.row-label { position: sticky; left: 0; z-index: 1; display: flex; flex-direction: column; justify-content: center; width: 5.25rem; padding-left: 0.75rem; background: var(--surface); font-size: 0.8rem; line-height: 1.2; }
+.row-label strong { font-size: 1rem; }
+
+.seat { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border: 2px solid; border-radius: 6px 6px 10px 10px; font: inherit; font-size: 0.85rem; font-weight: 600; line-height: 1; cursor: pointer; }
+.seat:disabled { cursor: not-allowed; }
+.seat-icon { width: 0.9rem; height: 0.9rem; }
+.seat-available .seat-icon { display: none; }
+.seat-available { border-color: var(--ok); background: var(--ok-surface); color: var(--ok); }
+.seat-available:hover:not(:disabled) { background: #cdebd6; }
+.seat-selected { border-color: var(--accent-dark); background: var(--accent); color: #fff; }
+.seat-held { border-color: #8a5a00; border-style: dashed; background: #fff3d6; color: #7a4f00; }
+.seat-sold { border-color: #8a94a5; background: #dfe3ea; color: #566072; }
+.seat-sample { width: 1.6rem; height: 1.6rem; cursor: default; }
+
+.booking-bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem -1rem 0; padding: 0.75rem 1rem; border-top: 1px solid var(--line); background: var(--surface); box-shadow: 0 -2px 10px rgb(28 36 48 / 8%); }
+.booking-bar .button { flex: none; }
+@media (min-width: 800px) {
+  .booking-bar { margin: 1rem 0 0; border: 1px solid var(--line); border-radius: 8px; }
+}
+
+.countdown { font-variant-numeric: tabular-nums; font-weight: 700; }
+.countdown-low { color: var(--danger); }
+
+.checkout { max-width: 32rem; margin: 0 auto; padding: 1.5rem; display: grid; gap: 0.5rem; overflow-wrap: anywhere; }
+.checkout h1 { margin-bottom: 0.25rem; }
+.time-left { display: flex; align-items: baseline; justify-content: space-between; margin-top: 0.5rem; padding: 0.6rem 0.75rem; border-radius: 6px; background: var(--background); }
+.time-left .countdown { font-size: 1.4rem; }
+.seat-list { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.seat-list li, .total-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.total-row { border-bottom: 0; font-size: 1.1rem; }
+.checkout-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.5rem 0; }
+.checkout-actions .button { flex: 1 1 10rem; }
+.reference { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.03em; }

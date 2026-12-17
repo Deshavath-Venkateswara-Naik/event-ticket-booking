@@ -13,7 +13,7 @@ bookingsRouter.get('/me', authenticate, requireRole('customer'), async (req, res
   const { page = 1, limit = DEFAULT_LIMIT } = validate(listSchema, req.query);
   const [items, count] = await Promise.all([
     pool.query(
-      `SELECT bookings.id, bookings.reference, bookings.total, bookings.created_at AS "createdAt",
+      `SELECT bookings.id, bookings.hold_id AS "holdId", bookings.reference, bookings.total, bookings.created_at AS "createdAt",
               json_build_object('id', events.id, 'name', events.name, 'venue', events.venue,
                                 'city', events.city, 'status', events.status) AS event,
               events.starts_at AS "startsAt",

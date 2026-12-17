@@ -1,3 +1,5 @@
+import { syncServerClock } from '../lib/serverClock.js';
+
 /** An error response of the API. `data` is its whole body, `message` its "error" text. */
 export class ApiError extends Error {
   constructor(status, message, data = {}) {
@@ -27,6 +29,7 @@ export async function request(path, { method = 'GET', body, token, signal } = {}
     throw new ApiError(0, 'Could not reach the server. Check your connection and try again.');
   }
 
+  syncServerClock(response.headers.get('Date'));
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     throw new ApiError(response.status, data?.error ?? 'Something went wrong. Please try again.', data ?? {});

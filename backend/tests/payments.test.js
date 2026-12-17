@@ -307,6 +307,7 @@ describe('GET /bookings/me', () => {
     expect(res.body.items.map((b) => b.total)).toEqual([900, 3000]);
     expect(res.body.items[1]).toEqual({
       id: expect.any(String),
+      holdId: hold.holdId,
       reference: expect.stringMatching(/^BK-/),
       total: 3000,
       createdAt: expect.stringMatching(/Z$/),

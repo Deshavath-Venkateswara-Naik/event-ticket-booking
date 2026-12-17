@@ -13,7 +13,8 @@ import { webhookRouter } from './payments/webhook.js';
 
 export const app = express();
 
-app.use(cors({ origin: config.corsOrigin }));
+// The frontend reads Date to run its countdown on the server's clock.
+app.use(cors({ origin: config.corsOrigin, exposedHeaders: ['Date'] }));
 // Before express.json(): the signature covers the raw bytes of the body.
 app.use('/webhooks', webhookRouter);
 app.use(express.json());
