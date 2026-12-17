@@ -47,8 +47,8 @@ main.container { padding-top: 1.5rem; padding-bottom: 3rem; }
 .field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .field label { font-weight: 600; font-size: 0.9rem; }
 /* 16px text, or iOS zooms in when the input gets focus. */
-.field input { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.65rem; border: 1px solid #8a94a5; border-radius: 6px; background: var(--surface); color: inherit; font: inherit; font-size: 1rem; }
-.field input[aria-invalid] { border-color: var(--danger); }
+.field :is(input, textarea) { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.65rem; border: 1px solid #8a94a5; border-radius: 6px; background: var(--surface); color: inherit; font: inherit; font-size: 1rem; }
+.field :is(input, textarea)[aria-invalid] { border-color: var(--danger); }
 .field-error { color: var(--danger); font-size: 0.875rem; }
 .field-hint { color: var(--muted); font-size: 0.875rem; }
 
@@ -137,3 +137,33 @@ main.container { padding-top: 1.5rem; padding-bottom: 3rem; }
 .checkout-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.5rem 0; }
 .checkout-actions .button { flex: 1 1 10rem; }
 .reference { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.03em; }
+
+.booking-list { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.booking-card { display: grid; gap: 1rem; overflow-wrap: anywhere; }
+.booking-card p { color: var(--muted); }
+.booking-card dl { display: grid; gap: 0.35rem; margin: 0; }
+.booking-card dl div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem; }
+.booking-card dt { color: var(--muted); }
+.booking-card dd { margin: 0; font-weight: 600; }
+@media (min-width: 800px) {
+  .booking-card { grid-template-columns: 1fr 1fr; }
+}
+
+.event-form { display: grid; gap: 1rem; max-width: 44rem; padding: 1.5rem 1rem; }
+.event-form textarea { resize: vertical; }
+.field-pair { display: grid; gap: 1rem; }
+.layout-builder { min-width: 0; margin: 0; padding: 0; border: 0; }
+.layout-builder legend { padding: 0; font-size: 1.1rem; font-weight: 700; }
+.layout-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.75rem; align-items: start; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+.layout-row-label { align-self: center; font-size: 1.1rem; }
+/* On a phone the label and the remove button share the first line. */
+.layout-row .button { grid-row: 1; grid-column: 2; justify-self: end; }
+.layout-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+@media (min-width: 640px) {
+  .event-form { padding: 1.5rem; }
+  .field-pair { grid-template-columns: 1fr 1fr; }
+  .layout-row { grid-template-columns: 2.5rem 1fr 1fr auto; }
+  /* Lines up with the inputs, below their labels. */
+  .layout-row-label { align-self: start; margin-top: 2.1rem; }
+  .layout-row .button { grid-row: auto; grid-column: auto; margin-top: 1.6rem; }
+}
