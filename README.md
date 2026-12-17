@@ -54,7 +54,18 @@ cd backend && npm test
 ```
 
 This migrates the test database (`TEST_DATABASE_URL`) and runs every test against
-it. The tests wipe that database.
+it. The tests wipe that database, so they refuse to run unless its name contains
+`test`. They never connect to `DATABASE_URL`.
+
+`npm run test:required` runs only the five tests that the assignment requires:
+
+| Required test | File |
+|---|---|
+| 1. 20 simultaneous holds for one seat: one 201 and nineteen 409 | `tests/holds.test.js` |
+| 2. An expired hold frees its seats and cannot be paid for | `tests/payments.test.js` |
+| 3. The same webhook twice creates one booking | `tests/payments.test.js` |
+| 4. A missing or invalid signature returns 400 and changes nothing | `tests/payments.test.js` |
+| 5. At most 6 seats per event, across separate requests | `tests/holds.test.js` |
 
 ## API
 

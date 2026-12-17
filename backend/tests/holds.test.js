@@ -111,7 +111,7 @@ describe('POST /events/:id/holds', () => {
 });
 
 describe('limit of 6 seats per event', () => {
-  test('counts seats across separate holds', async () => {
+  test('Required test 5: counts seats across separate requests', async () => {
     expect((await hold(ann, seats.slice(0, 4))).status).toBe(201);
     expect((await hold(ann, seats.slice(4, 7))).status).toBe(409);
     expect(await heldSeatIds()).toHaveLength(4);
@@ -142,7 +142,7 @@ describe('limit of 6 seats per event', () => {
 });
 
 describe('simultaneous requests', () => {
-  test('20 customers, one seat: exactly one gets it', async () => {
+  test('Required test 1: 20 customers, one seat: exactly one 201 and 19 409', async () => {
     const customers = await Promise.all(Array.from({ length: 20 }, () => createUser('customer')));
     const results = await Promise.all(customers.map((c) => hold(c, [seats[0]])));
 
@@ -152,7 +152,7 @@ describe('simultaneous requests', () => {
     expect(await countHolds()).toBe(1);
   });
 
-  test('one customer cannot pass the limit with parallel requests', async () => {
+  test('Required test 5: parallel requests cannot pass the limit either', async () => {
     const results = await Promise.all(seats.slice(0, 12).map((id) => hold(ann, [id])));
     expect(countStatus(results, 201)).toBe(6);
     expect(countStatus(results, 409)).toBe(6);

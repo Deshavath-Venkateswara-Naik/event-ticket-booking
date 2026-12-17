@@ -15,7 +15,8 @@
     "seed": "node scripts/seed.js",
     "emails:retry": "node scripts/retry-emails.js",
     "explain:search": "node scripts/explain-search.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "test:required": "npm test -- -t \"Required test\""
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

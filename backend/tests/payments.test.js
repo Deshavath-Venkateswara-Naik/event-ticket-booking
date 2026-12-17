@@ -111,7 +111,7 @@ describe('POST /payments', () => {
   });
 });
 
-describe('expired holds cannot be paid for', () => {
+describe('Required test 2: an expired hold frees its seats and cannot be paid for', () => {
   test.each([
     ['before the expiry job has run', false],
     ['after the expiry job has run', true],
@@ -187,7 +187,7 @@ describe('POST /webhooks/payment', () => {
   let payment;
   beforeEach(async () => { payment = (await pay(ann)).body; });
 
-  test('the same webhook twice creates exactly one booking', async () => {
+  test('Required test 3: the same webhook twice creates exactly one booking', async () => {
     const raw = webhookBody(payment);
     expect((await deliver(raw)).status).toBe(200);
     const afterFirst = await snapshot();
@@ -212,7 +212,7 @@ describe('POST /webhooks/payment', () => {
     ['not hex', () => 'not-a-signature'],
     ['made with another secret', (raw) => hmac(raw, 'wrong-secret')],
     ['for another body', (raw) => hmac(`${raw} `)],
-  ])('a signature that is %s returns 400 and changes nothing', async (_, makeSignature) => {
+  ])('Required test 4: a signature that is %s returns 400 and changes nothing', async (_, makeSignature) => {
     const before = await snapshot();
     const raw = webhookBody(payment);
     const res = await deliver(raw, makeSignature(raw));
