@@ -8,10 +8,10 @@ function required(name) {
   return value;
 }
 
-function positiveInt(name) {
+function positiveInt(name, max = Number.MAX_SAFE_INTEGER) {
   const value = Number(required(name));
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`Environment variable ${name} must be a positive integer.`);
+  if (!Number.isInteger(value) || value <= 0 || value > max) {
+    throw new Error(`Environment variable ${name} must be a whole number from 1 to ${max}.`);
   }
   return value;
 }
@@ -24,7 +24,7 @@ export const config = {
   jwtExpiresIn: required('JWT_EXPIRES_IN'),
   webhookSecret: required('WEBHOOK_SECRET'),
   holdDurationSeconds: positiveInt('HOLD_DURATION_SECONDS'),
-  expiryJobIntervalSeconds: positiveInt('EXPIRY_JOB_INTERVAL_SECONDS'),
+  expiryJobIntervalSeconds: positiveInt('EXPIRY_JOB_INTERVAL_SECONDS', 30),
   smtp: {
     host: required('SMTP_HOST'),
     port: positiveInt('SMTP_PORT'),

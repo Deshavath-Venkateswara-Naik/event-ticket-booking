@@ -1,12 +1,6 @@
 import { z } from 'zod';
 import { pool } from '../db.js';
-
-const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 100;
-
-// "?city=&from=" means the same as leaving those parameters out.
-const optional = (schema) =>
-  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+import { DEFAULT_LIMIT, optionalParam, paginationParams } from '../pagination.js';
 
 const searchText = (name) =>
   z
@@ -14,15 +8,6 @@ const searchText = (name) =>
     .max(200, `${name} must be at most 200 characters`)
     // PostgreSQL text cannot contain this character, and rejects it with an error.
     .transform((value) => value.replaceAll('\0', ' ').trim());
-
-const positiveInt = (name, max) => {
-  const error = `${name} must be a whole number from 1 to ${max}`;
-  return z
-    .string({ error })
-    .regex(/^\d+$/, error)
-    .transform(Number)
-    .refine((value) => value >= 1 && value <= max, error);
-};
 
 /**
  * Accepts a full timestamp, or a plain date that stands for a whole UTC day:
@@ -41,12 +26,11 @@ const date = (name, timeForPlainDate) => {
 
 export const searchSchema = z
   .object({
-    q: optional(searchText('q')),
-    city: optional(searchText('city')),
-    from: optional(date('from', '00:00:00.000')),
-    to: optional(date('to', '23:59:59.999')),
-    page: optional(positiveInt('page', 1_000_000)),
-    limit: optional(positiveInt('limit', MAX_LIMIT)),
+    q: optionalParam(searchText('q')),
+    city: optionalParam(searchText('city')),
+    from: optionalParam(date('from', '00:00:00.000')),
+    to: optionalParam(date('to', '23:59:59.999')),
+    ...paginationParams,
   })
   .refine(({ from, to }) => !from || !to || from <= to, 'from must not be after to');
 

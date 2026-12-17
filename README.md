@@ -65,6 +65,10 @@ also has `unavailableSeatIds`. Protected routes need
 | POST /events/:id/holds | Customer | `seatIds` |
 | GET /holds/:id | Customer who owns the hold | none |
 | DELETE /holds/:id | Customer who owns the hold | none |
+| POST /payments | Customer who owns the hold | `holdId` |
+| POST /mock-provider/payments/:paymentId/complete | Customer who owns the payment | none |
+| POST /webhooks/payment | Mock provider, signed | `paymentId`, `holdId`, `status`, `amount` |
+| GET /bookings/me | Customer | Query: `page`, `limit` (optional) |
 
 The auth routes return `{ token, user: { id, email, role } }`. After 5 failed logins for one
 account within 15 minutes, login returns 429 until the window passes.
@@ -95,6 +99,18 @@ sequential scans off to show that each query can use its index.
 A hold is `{ holdId, eventId, seatIds, total, status, expiresAt }`. It is
 all-or-nothing, and a customer can hold at most 6 seats per event.
 
+### Payments
+
+1. `POST /payments` returns a `pending` payment for the hold's total. Repeating the
+   request returns the same pending payment.
+2. `POST /mock-provider/payments/:paymentId/complete` plays the customer paying. It
+   sends a signed webhook to this API and returns the resulting payment.
+3. The webhook sets `status` to `succeeded` and creates the booking, or sets it to
+   `refund_required` with a `refundReason`.
+
+The webhook's `X-Signature` header is the hex HMAC-SHA256 of the raw request body,
+using `WEBHOOK_SECRET`.
+
 ## Design decisions
 
 ### Preventing double booking
@@ -115,3 +131,31 @@ order, so overlapping requests queue up instead of deadlocking.
 
 The schema backs this up: a seat has a single `hold_id`, and a CHECK constraint
 requires it to be set exactly when the seat is held or sold.
+
+### Expiring holds
+
+A job in the API process runs every `EXPIRY_JOB_INTERVAL_SECONDS` (10 by default,
+30 at most). It finds active holds whose `expires_at` has passed. For each one, a
+single transaction marks the hold `expired` and returns its `held` seats to
+`available`. Sold seats are never touched.
+
+It locks each hold with `FOR UPDATE SKIP LOCKED`, so several API instances can run
+the job at the same time without doing the work twice or waiting for each other. One
+hold that fails is logged and retried on the next run, and does not stop the rest.
+
+An expired hold can never be paid for, even if the job has not run yet: creating a
+payment and processing the webhook both compare `expires_at` with the clock.
+
+### Payments and duplicate webhooks
+
+A booking is created only by a webhook with a valid signature. The signature is
+checked on the raw bytes before anything is parsed or read from the database.
+
+The webhook runs in one transaction that first locks the payment row. Deliveries of
+the same webhook therefore take turns. The first one settles the payment, and the
+others see that it is no longer `pending`, change nothing and return 200. As a
+second barrier, `bookings.payment_id` and `bookings.hold_id` are unique.
+
+If the hold has expired or been released, its seats are gone, the event is cancelled
+or the amount is wrong, no seat is sold. The payment becomes `refund_required`, with
+the reason stored next to it.
