@@ -5,9 +5,9 @@ import { createEvent } from '../src/events/createEvent.js';
 // Demo credentials, documented in the README.
 const PASSWORD = 'Password123!';
 const USERS = [
-  { name: 'Olivia Organizer', email: 'organizer@example.com', role: 'organizer' },
-  { name: 'Carl Customer', email: 'customer1@example.com', role: 'customer' },
-  { name: 'Cathy Customer', email: 'customer2@example.com', role: 'customer' },
+  { email: 'organizer@example.com', role: 'organizer' },
+  { email: 'customer1@example.com', role: 'customer' },
+  { email: 'customer2@example.com', role: 'customer' },
 ];
 
 /** A date in the future, so seeded events are always bookable. */
@@ -71,8 +71,8 @@ async function seed(client) {
   let organizerId;
   for (const user of USERS) {
     const { rows } = await client.query(
-      'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id',
-      [user.name, user.email, passwordHash, user.role],
+      'INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING id',
+      [user.email, passwordHash, user.role],
     );
     if (user.role === 'organizer') organizerId = rows[0].id;
   }

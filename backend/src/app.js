@@ -1,7 +1,9 @@
 import cors from 'cors';
 import express from 'express';
+import { authRouter } from './auth/routes.js';
 import { config } from './config.js';
 import { pool } from './db.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 export const app = express();
 
@@ -13,21 +15,9 @@ app.get('/health', async (req, res) => {
   res.json({ status: 'ok' });
 });
 
+app.use('/auth', authRouter);
+
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
-
-// Every error leaves the API as { "error": "message" }.
-// Express recognises an error handler by its four parameters.
-app.use((err, req, res, next) => {
-  if (res.headersSent) return next(err);
-  if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({ error: 'Request body is not valid JSON' });
-  }
-  const status = err.status ?? 500;
-  if (status >= 500) {
-    console.error(err);
-    return res.status(status).json({ error: 'Something went wrong. Please try again.' });
-  }
-  res.status(status).json({ error: err.message });
-});
+app.use(errorHandler);
