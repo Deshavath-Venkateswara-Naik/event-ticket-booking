@@ -6,6 +6,7 @@ import { uuidParam } from '../middleware/uuidParam.js';
 import { validate } from '../middleware/validate.js';
 import { createEvent } from './createEvent.js';
 import { createEventSchema, updateEventSchema } from './schemas.js';
+import { searchEvents, searchSchema } from './search.js';
 
 /** Returns the event with every seat, or throws a 404. */
 async function getEventWithSeats(db, eventId) {
@@ -54,6 +55,10 @@ eventsRouter.post('/', organizerOnly, async (req, res) => {
     return getEventWithSeats(client, eventId);
   });
   res.status(201).json(event);
+});
+
+eventsRouter.get('/', async (req, res) => {
+  res.json(await searchEvents(validate(searchSchema, req.query)));
 });
 
 eventsRouter.get('/:id', async (req, res) => {

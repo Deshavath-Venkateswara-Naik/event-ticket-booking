@@ -60,10 +60,28 @@ Errors are always `{ "error": "message" }`. Protected routes need
 | PUT /events/:id | Owning organizer | Any of `name`, `venue`, `city`, `startsAt`, `description` |
 | POST /events/:id/cancel | Owning organizer | none |
 | GET /events/:id | Anyone | none |
+| GET /events | Anyone | Query: `q`, `city`, `from`, `to`, `page`, `limit` (all optional) |
 
 The auth routes return `{ token, user: { id, email, role } }`. After 5 failed logins for one
 account within 15 minutes, login returns 429 until the window passes.
 
 `layout` is a list of rows, such as `[{ "row": "A", "seats": 10, "price": 1500 }]`,
 with prices in the smallest currency unit. It cannot be changed after the event is
-created. Every event route returns the event with all of its `seats`.
+created. Every event route except search returns the event with all of its `seats`.
+
+### Event search
+
+Returns `{ items, page, limit, total }`.
+
+- `q` searches name and description, best match first. Without it, events are
+  ordered by `startsAt`.
+- `city` is an exact, case-sensitive match.
+- `from` and `to` filter on `startsAt`, inclusive. Each is a timestamp or a plain
+  date, which covers that whole day in UTC.
+- `page` starts at 1. `limit` is 20 by default and at most 100.
+
+Cancelled events are included; check `status`.
+
+`npm run explain:search` prints the query plans. PostgreSQL reads a table of a few
+rows directly, because that is cheaper than any index, so the script turns
+sequential scans off to show that each query can use its index.

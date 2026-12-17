@@ -13,6 +13,7 @@
     "migrate:down": "node-pg-migrate down -m migrations --envPath .env",
     "migrate:test": "node-pg-migrate up -m migrations --envPath .env -d TEST_DATABASE_URL",
     "seed": "node scripts/seed.js",
+    "explain:search": "node scripts/explain-search.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand"
   },
   "dependencies": {
